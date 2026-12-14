@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useStudyStore } from '../store/useStudyStore';
 import { StreakBadge } from './StreakBadge';
 
 /**
@@ -13,6 +14,8 @@ import { StreakBadge } from './StreakBadge';
  */
 export const Header = () => {
   const { user, logout } = useAuth();
+  const mistakes = useStudyStore((s) => s.mistakes) || [];
+  const needsPracticeCount = mistakes.filter((m) => m.status !== 'mastered').length;
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -130,6 +133,23 @@ export const Header = () => {
             }
           >
             Reference Search
+          </NavLink>
+
+          <NavLink
+            to="/mistake-notebook"
+            id="nav-link-mistake-notebook"
+            className={({ isActive }) =>
+              `text-xs font-mono uppercase tracking-[1.5px] whitespace-nowrap transition-colors cursor-pointer py-1 inline-flex items-center gap-1.5 ${
+                isActive ? 'text-[#60A5FA] font-bold border-b border-[#60A5FA]' : 'text-[#94A3B8] hover:text-white'
+              }`
+            }
+          >
+            <span>Mistakes</span>
+            {needsPracticeCount > 0 && (
+              <span className="px-1.5 py-0.2 text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">
+                {needsPracticeCount}
+              </span>
+            )}
           </NavLink>
 
           {/* Protected routes links visible when authenticated */}
@@ -316,6 +336,22 @@ export const Header = () => {
             }
           >
             Reference Search
+          </NavLink>
+          <NavLink
+            to="/mistake-notebook"
+            onClick={closeMobile}
+            className={({ isActive }) =>
+              `flex items-center justify-between py-2 text-xs uppercase tracking-[2px] transition-colors ${
+                isActive ? 'text-[#60A5FA] font-bold' : 'text-[#94A3B8] hover:text-white'
+              }`
+            }
+          >
+            <span>Mistake Notebook</span>
+            {needsPracticeCount > 0 && (
+              <span className="px-1.5 py-0.5 text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">
+                {needsPracticeCount}
+              </span>
+            )}
           </NavLink>
 
           {user && (

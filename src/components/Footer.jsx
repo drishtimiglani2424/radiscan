@@ -79,6 +79,15 @@ export const Footer = ({ onNavigate, onOpenInfo }) => {
               </li>
               <li>
                 <button
+                  id="footer-link-mistake-notebook"
+                  onClick={() => onNavigate('mistake-notebook')}
+                  className="hover:text-[#60A5FA] transition-colors cursor-pointer uppercase"
+                >
+                  Mistake Notebook
+                </button>
+              </li>
+              <li>
+                <button
                   id="footer-link-login"
                   onClick={() => onNavigate('login')}
                   className="hover:text-[#60A5FA] transition-colors cursor-pointer uppercase font-bold text-[#60A5FA]"

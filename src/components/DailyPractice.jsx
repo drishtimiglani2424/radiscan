@@ -20,6 +20,7 @@ export const DailyPractice = () => {
   const setDailyGoal = useStudyStore((s) => s.setDailyGoal);
   const recordDailyQuestionAnswered = useStudyStore((s) => s.recordDailyQuestionAnswered);
   const completeDailyQuizSet = useStudyStore((s) => s.completeDailyQuizSet);
+  const recordAnswer = useStudyStore((s) => s.recordAnswer);
 
   const {
     currentStreak,
@@ -109,6 +110,17 @@ export const DailyPractice = () => {
 
     // Track question answered toward daily goal & streak in persisted Zustand store
     recordDailyQuestionAnswered(1);
+
+    // Auto-capture wrong answers (or advance retry mastery) in Mistake Notebook
+    recordAnswer({
+      question: currentQ.question,
+      options: currentQ.options,
+      chosenIndex: optionIndex,
+      correctIndex: currentQ.correctIndex,
+      explanation: currentQ.explanation,
+      topic: currentQ.topic || activeTopic,
+      source: 'Daily Practice',
+    });
   };
 
   const handleNextQuestion = () => {

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 /**
  * Final score screen after completing all 15 Daily Practice questions.
@@ -84,6 +85,15 @@ export const QuizSummary = ({
           >
             Try Different Topic
           </button>
+
+          {missedCount > 0 && (
+            <Link
+              to="/mistake-notebook"
+              className="px-6 py-3 bg-amber-500/15 text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 font-bold text-xs uppercase tracking-[1.5px] transition-colors"
+            >
+              Review {missedCount} in Mistake Notebook
+            </Link>
+          )}
         </div>
       </div>
 

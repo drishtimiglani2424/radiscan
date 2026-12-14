@@ -17,7 +17,7 @@ export const QuizCenter = ({ onSelectCase, onNavigate }) => {
   );
 
   // Global Study Store (shared state)
-  const { addQuizResult, quizHistory } = useStudyStore();
+  const { addQuizResult, quizHistory, recordAnswer } = useStudyStore();
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
@@ -106,12 +106,22 @@ export const QuizCenter = ({ onSelectCase, onNavigate }) => {
   const currentQ = allQuestions[currentIndex];
 
   const handleSubmitAnswer = () => {
-    if (selectedOption === null) return;
+    if (selectedOption === null || isAnswerSubmitted || !currentQ) return;
     setIsAnswerSubmitted(true);
     setAnsweredCount((prev) => prev + 1);
     if (selectedOption === currentQ.correctIndex) {
       setScore((prev) => prev + 1);
     }
+
+    recordAnswer({
+      question: currentQ.question,
+      options: currentQ.options,
+      chosenIndex: selectedOption,
+      correctIndex: currentQ.correctIndex,
+      explanation: currentQ.explanation,
+      topic: currentQ.category || currentQ.caseTitle,
+      source: `Quiz Lab (${currentQ.caseTitle})`,
+    });
   };
 
   const handleNext = () => {
@@ -482,13 +492,21 @@ export const QuizCenter = ({ onSelectCase, onNavigate }) => {
             </div>
           )}
 
-          <div className="flex items-center justify-center gap-4 pt-4 font-mono">
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-4 font-mono">
             <button
               onClick={handleRestart}
               className="bg-[#131B2E] text-white border border-[#25334D] hover:border-[#60A5FA] px-6 py-3 text-xs uppercase tracking-wider transition-colors cursor-pointer"
             >
               Retake Quiz
             </button>
+            {score < allQuestions.length && (
+              <button
+                onClick={() => onNavigate('mistake-notebook')}
+                className="bg-amber-500/15 text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 px-6 py-3 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                Review Mistakes
+              </button>
+            )}
             <button
               onClick={() => onNavigate('workspace')}
               className="bg-[#60A5FA] text-[#090D16] hover:bg-white px-6 py-3 text-xs font-bold uppercase tracking-[2px] transition-colors cursor-pointer"

@@ -21,6 +21,7 @@ import { CaseForm } from './components/CaseForm';
 import { Flashcards } from './components/Flashcards';
 import { DailyPractice } from './components/DailyPractice';
 import { SearchPanel } from './components/SearchPanel';
+import { MistakeNotebook } from './components/MistakeNotebook';
 import { NotFoundPage } from './components/NotFoundPage';
 import { InfoModal } from './components/InfoModal';
 import { Toast } from './components/Toast';
@@ -136,6 +137,11 @@ export default function App() {
                   onNavigate={handleNavigate}
                 />
               }
+            />
+
+            <Route
+              path="/mistake-notebook"
+              element={<MistakeNotebook />}
             />
 
             <Route

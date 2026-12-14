@@ -38,6 +38,29 @@ const withCompletedDate = (completedDates = [], dateKey) =>
   completedDates.includes(dateKey) ? completedDates : [...completedDates, dateKey];
 
 /**
+ * Deterministic 64-bit FNV-1a hash of normalized question text for deduplicating mistakes.
+ */
+export function hashQuestionText(question = '') {
+  const normalized = String(question)
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < normalized.length; i += 1) {
+    const code = normalized.charCodeAt(i);
+    h1 ^= code;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= code + (i & 0xff);
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  const part1 = (h1 >>> 0).toString(16).padStart(8, '0');
+  const part2 = (h2 >>> 0).toString(16).padStart(8, '0');
+  return `m_${part1}${part2}`;
+}
+
+/**
  * useStudyStore
  * Global Zustand store for shared application state:
  * - bookmarks: list of bookmarked case IDs
@@ -60,6 +83,7 @@ export const useStudyStore = create(
       completedDates: [],
       dailyGoal: 10,
       dailyProgress: {},
+      mistakes: [],
 
       // Actions
       toggleBookmark: (caseId) => {
@@ -192,6 +216,132 @@ export const useStudyStore = create(
           timestamp: new Date().toISOString(),
         });
       },
+
+      // Mistake Notebook actions
+      recordAnswer: ({
+        question,
+        options,
+        chosenIndex,
+        correctIndex,
+        explanation = '',
+        topic = 'General Radiology',
+        source = 'Quiz',
+      } = {}) => {
+        const cleanQuestion = String(question || '').trim();
+        if (!cleanQuestion || !Array.isArray(options) || options.length === 0) {
+          return;
+        }
+
+        const safeChosenIndex = Number(chosenIndex);
+        const safeCorrectIndex = Number(correctIndex);
+        if (
+          !Number.isInteger(safeChosenIndex) ||
+          !Number.isInteger(safeCorrectIndex) ||
+          safeChosenIndex < 0 ||
+          safeChosenIndex >= options.length ||
+          safeCorrectIndex < 0 ||
+          safeCorrectIndex >= options.length
+        ) {
+          return;
+        }
+
+        const id = hashQuestionText(cleanQuestion);
+        const isCorrect = safeChosenIndex === safeCorrectIndex;
+        const chosenAnswer = String(options[safeChosenIndex] ?? '');
+        const correctAnswer = String(options[safeCorrectIndex] ?? '');
+        const cleanExplanation = typeof explanation === 'string' ? explanation.trim() : '';
+        const cleanTopic =
+          typeof topic === 'string' && topic.trim() ? topic.trim() : 'General Radiology';
+        const cleanSource =
+          typeof source === 'string' && source.trim() ? source.trim() : 'Quiz';
+        const nowIso = new Date().toISOString();
+
+        set((state) => {
+          const existingList = Array.isArray(state.mistakes) ? state.mistakes : [];
+          const existingIndex = existingList.findIndex((m) => m.id === id);
+
+          if (!isCorrect) {
+            if (existingIndex !== -1) {
+              const existing = existingList[existingIndex];
+              const updated = {
+                ...existing,
+                question: cleanQuestion,
+                options: [...options],
+                chosenIndex: safeChosenIndex,
+                chosenAnswer,
+                correctIndex: safeCorrectIndex,
+                correctAnswer,
+                explanation: cleanExplanation || existing.explanation || '',
+                topic: cleanTopic || existing.topic,
+                source: cleanSource || existing.source,
+                timestamp: nowIso,
+                wrongCount: (existing.wrongCount || 1) + 1,
+                correctStreakInRetry: 0,
+                status: 'needs practice',
+              };
+              const remaining = existingList.filter((m) => m.id !== id);
+              return { mistakes: [updated, ...remaining] };
+            }
+
+            const newMistake = {
+              id,
+              question: cleanQuestion,
+              options: [...options],
+              chosenIndex: safeChosenIndex,
+              chosenAnswer,
+              correctIndex: safeCorrectIndex,
+              correctAnswer,
+              explanation: cleanExplanation,
+              topic: cleanTopic,
+              source: cleanSource,
+              timestamp: nowIso,
+              wrongCount: 1,
+              correctStreakInRetry: 0,
+              status: 'needs practice',
+            };
+            return { mistakes: [newMistake, ...existingList] };
+          }
+
+          // Correct answer: if already tracked as a mistake, advance its retry mastery streak
+          if (existingIndex === -1) {
+            return state;
+          }
+
+          const existing = existingList[existingIndex];
+          const nextStreak = (existing.correctStreakInRetry || 0) + 1;
+          const nextStatus = nextStreak >= 2 ? 'mastered' : 'needs practice';
+          const updatedList = existingList.map((m) =>
+            m.id === id
+              ? {
+                  ...m,
+                  correctStreakInRetry: nextStreak,
+                  status: nextStatus,
+                  timestamp: nowIso,
+                }
+              : m
+          );
+          return { mistakes: updatedList };
+        });
+      },
+
+      cacheMistakeExplanation: (mistakeId, explanationText) => {
+        const cleanText = String(explanationText || '').trim();
+        if (!mistakeId || !cleanText) return;
+        set((state) => ({
+          mistakes: (state.mistakes || []).map((m) =>
+            m.id === mistakeId ? { ...m, explanation: cleanText } : m
+          ),
+        }));
+      },
+
+      deleteMistake: (mistakeId) => {
+        if (!mistakeId) return;
+        set((state) => ({
+          mistakes: (state.mistakes || []).filter((m) => m.id !== mistakeId),
+        }));
+      },
+
+      clearMistakes: () => set({ mistakes: [] }),
     }),
     {
       name: 'radiscan_study_store',

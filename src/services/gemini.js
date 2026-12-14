@@ -228,7 +228,17 @@ function toFriendlyApiError(err) {
  * Browser-safe REST fallback without SDK-injected User-Agent / x-goog-api-client headers
  * that can trigger CORS preflight failures ("Load failed") in Safari/WebKit.
  */
-async function callGeminiRestDirect({ endpointUrl, prompt, signal }) {
+async function callGeminiRestDirect({
+  endpointUrl,
+  prompt,
+  signal,
+  systemInstruction = SYSTEM_INSTRUCTION,
+  generationConfig = {
+    responseMimeType: 'application/json',
+    responseSchema: QUIZ_RESPONSE_SCHEMA,
+    temperature: 0.6,
+  },
+}) {
   const res = await fetch(endpointUrl, {
     method: 'POST',
     headers: {
@@ -237,7 +247,7 @@ async function callGeminiRestDirect({ endpointUrl, prompt, signal }) {
     signal,
     body: JSON.stringify({
       systemInstruction: {
-        parts: [{ text: SYSTEM_INSTRUCTION }],
+        parts: [{ text: systemInstruction }],
       },
       contents: [
         {
@@ -245,11 +255,7 @@ async function callGeminiRestDirect({ endpointUrl, prompt, signal }) {
           parts: [{ text: prompt }],
         },
       ],
-      generationConfig: {
-        responseMimeType: 'application/json',
-        responseSchema: QUIZ_RESPONSE_SCHEMA,
-        temperature: 0.6,
-      },
+      generationConfig,
     }),
   });
 
@@ -265,16 +271,26 @@ async function callGeminiRestDirect({ endpointUrl, prompt, signal }) {
   return parts.map((p) => p?.text || '').join('');
 }
 
-async function generateRawQuizText({ ai, apiKey, model, prompt, signal }) {
+async function generateRawGeminiText({
+  ai,
+  apiKey,
+  model,
+  prompt,
+  signal,
+  systemInstruction = SYSTEM_INSTRUCTION,
+  generationConfig = {
+    responseMimeType: 'application/json',
+    responseSchema: QUIZ_RESPONSE_SCHEMA,
+    temperature: 0.6,
+  },
+}) {
   try {
     const response = await ai.models.generateContent({
       model,
       contents: prompt,
       config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        responseMimeType: 'application/json',
-        responseSchema: QUIZ_RESPONSE_SCHEMA,
-        temperature: 0.6,
+        systemInstruction,
+        ...generationConfig,
         abortSignal: signal,
       },
     });
@@ -290,14 +306,26 @@ async function generateRawQuizText({ ai, apiKey, model, prompt, signal }) {
     )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     try {
-      return await callGeminiRestDirect({ endpointUrl: geminiRestUrl, prompt, signal });
+      return await callGeminiRestDirect({
+        endpointUrl: geminiRestUrl,
+        prompt,
+        signal,
+        systemInstruction,
+        generationConfig,
+      });
     } catch (restErr) {
       // If an AQ.* key belongs to Vertex AI Express Mode, retry on the Vertex Express endpoint.
       if (apiKey.startsWith('AQ.') && (isAuthError(restErr) || isBrowserFetchTransportError(restErr))) {
         const vertexExpressUrl = `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${encodeURIComponent(
           model
         )}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        return await callGeminiRestDirect({ endpointUrl: vertexExpressUrl, prompt, signal });
+        return await callGeminiRestDirect({
+          endpointUrl: vertexExpressUrl,
+          prompt,
+          signal,
+          systemInstruction,
+          generationConfig,
+        });
       }
       throw restErr;
     }
@@ -353,7 +381,7 @@ export async function generateDailyPracticeQuiz(rawTopic, options = {}) {
       }
 
       try {
-        const rawText = await generateRawQuizText({
+        const rawText = await generateRawGeminiText({
           ai,
           apiKey,
           model,
@@ -372,6 +400,68 @@ export async function generateDailyPracticeQuiz(rawTopic, options = {}) {
         }
         throw toFriendlyApiError(err);
       }
+    }
+  }
+
+  throw toFriendlyApiError(lastError);
+}
+
+/**
+ * Generates a concise 2-line explanation for a missed MCQ when no explanation was stored.
+ */
+export async function generateMistakeExplanation(
+  { question, options = [], chosenAnswer = '', correctAnswer = '', topic = '' },
+  optionsArg = {}
+) {
+  const apiKey = getApiKey();
+  const ai = new GoogleGenAI({ apiKey });
+
+  const prompt = [
+    `Topic: ${topic || 'Clinical Radiology'}`,
+    `Question: ${question}`,
+    options.length > 0 ? `Options: ${options.join(' | ')}` : '',
+    `Chosen (wrong) answer: ${chosenAnswer}`,
+    `Correct answer: ${correctAnswer}`,
+    'Write a clear, concise 2-line explanation (max 2 sentences, plain text, no bullet points or markdown) explaining why the correct answer is right and why the chosen answer is wrong.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  let lastError = null;
+
+  for (let modelIdx = 0; modelIdx < FALLBACK_FLASH_MODELS.length; modelIdx += 1) {
+    const model = FALLBACK_FLASH_MODELS[modelIdx];
+    const hasFallbackModel = modelIdx < FALLBACK_FLASH_MODELS.length - 1;
+
+    if (optionsArg.signal?.aborted) {
+      throw new GeminiQuizError('Explanation generation was cancelled.', 'ABORTED');
+    }
+
+    try {
+      const rawText = await generateRawGeminiText({
+        ai,
+        apiKey,
+        model,
+        prompt,
+        signal: optionsArg.signal,
+        systemInstruction:
+          'You are a concise medical and radiology educator. Explain missed multiple-choice questions in 2 clear sentences.',
+        generationConfig: {
+          temperature: 0.4,
+        },
+      });
+
+      const cleaned = String(rawText || '').trim();
+      if (!cleaned) {
+        throw new GeminiQuizError('Gemini returned an empty explanation.', 'EMPTY_RESPONSE');
+      }
+      return cleaned;
+    } catch (err) {
+      lastError = err;
+      if (isModelNotFoundError(err) && hasFallbackModel) {
+        continue;
+      }
+      throw toFriendlyApiError(err);
     }
   }
 

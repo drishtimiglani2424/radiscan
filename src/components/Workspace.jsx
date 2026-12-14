@@ -135,7 +135,7 @@ export const Workspace = ({
   // - toggleBookmark: action to add/remove case bookmarks
   // - addQuizResult: action to record completed quiz assessments
   // =========================================================================
-  const { bookmarks, toggleBookmark, addQuizResult } = useStudyStore();
+  const { bookmarks, toggleBookmark, addQuizResult, recordAnswer } = useStudyStore();
   const isCaseBookmarked = bookmarks.includes(currentCase.id);
 
   // Custom uploaded case
@@ -207,10 +207,24 @@ export const Workspace = ({
 
   // Submit case-level quiz and persist result to shared store upon completion
   const handleCaseQuizSubmit = (qId) => {
+    if (quizSubmitted[qId] || quizAnswers[qId] === undefined) return;
     const updatedSubmitted = { ...quizSubmitted, [qId]: true };
     setQuizSubmitted(updatedSubmitted);
 
     const questions = currentCase.quizQuestions || [];
+    const submittedQuestion = questions.find((q) => q.id === qId);
+    if (submittedQuestion) {
+      recordAnswer({
+        question: submittedQuestion.question,
+        options: submittedQuestion.options,
+        chosenIndex: quizAnswers[qId],
+        correctIndex: submittedQuestion.correctIndex,
+        explanation: submittedQuestion.explanation,
+        topic: currentCase.category || currentCase.shortTitle || currentCase.title,
+        source: `Workspace (${currentCase.shortTitle || currentCase.title})`,
+      });
+    }
+
     const allDone = questions.every((q) => updatedSubmitted[q.id]);
     if (allDone) {
       let correct = 0;
