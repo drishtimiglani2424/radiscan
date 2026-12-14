@@ -57,6 +57,14 @@ export const CaseLibrary = ({ onSelectCase, onNavigate }) => {
 
         <div className="flex items-center gap-3 flex-wrap">
           <Link
+            to="/reference-search"
+            className="bg-[#162035] hover:bg-[#1E293B] border border-[#25334D] hover:border-[#60A5FA] text-[#60A5FA] px-4 py-3 text-xs font-mono font-bold uppercase tracking-[2px] flex items-center gap-2 transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-sm">travel_explore</span>
+            <span>Reference Search</span>
+          </Link>
+
+          <Link
             to="/flashcards"
             className="bg-[#162035] hover:bg-[#1E293B] border border-[#25334D] hover:border-[#60A5FA] text-[#60A5FA] px-4 py-3 text-xs font-mono font-bold uppercase tracking-[2px] flex items-center gap-2 transition-colors cursor-pointer"
           >

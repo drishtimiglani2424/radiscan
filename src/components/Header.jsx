@@ -48,12 +48,12 @@ export const Header = () => {
         </Link>
 
         {/* Desktop Navigation Links */}
-        <nav className="hidden md:flex items-center gap-5 lg:gap-7">
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-6">
           <NavLink
             to="/"
             end
             className={({ isActive }) =>
-              `text-xs font-mono uppercase tracking-[2px] transition-colors cursor-pointer py-1 ${
+              `text-xs font-mono uppercase tracking-[1.5px] whitespace-nowrap transition-colors cursor-pointer py-1 ${
                 isActive ? 'text-[#60A5FA] font-bold border-b border-[#60A5FA]' : 'text-[#94A3B8] hover:text-white'
               }`
             }
@@ -64,7 +64,7 @@ export const Header = () => {
           <NavLink
             to="/workspace"
             className={({ isActive }) =>
-              `text-xs font-mono uppercase tracking-[2px] transition-colors cursor-pointer py-1 ${
+              `text-xs font-mono uppercase tracking-[1.5px] whitespace-nowrap transition-colors cursor-pointer py-1 ${
                 isActive ? 'text-[#60A5FA] font-bold border-b border-[#60A5FA]' : 'text-[#94A3B8] hover:text-white'
               }`
             }
@@ -76,7 +76,7 @@ export const Header = () => {
             to="/case-library"
             id="nav-link-archive"
             className={({ isActive }) =>
-              `text-xs font-mono uppercase tracking-[2px] transition-colors cursor-pointer py-1 ${
+              `text-xs font-mono uppercase tracking-[1.5px] whitespace-nowrap transition-colors cursor-pointer py-1 ${
                 isActive ? 'text-[#60A5FA] font-bold border-b border-[#60A5FA]' : 'text-[#94A3B8] hover:text-white'
               }`
             }
@@ -88,7 +88,7 @@ export const Header = () => {
             to="/quizzes"
             id="nav-link-quizzes"
             className={({ isActive }) =>
-              `text-xs font-mono uppercase tracking-[2px] transition-colors cursor-pointer py-1 ${
+              `text-xs font-mono uppercase tracking-[1.5px] whitespace-nowrap transition-colors cursor-pointer py-1 ${
                 isActive ? 'text-[#60A5FA] font-bold border-b border-[#60A5FA]' : 'text-[#94A3B8] hover:text-white'
               }`
             }
@@ -100,7 +100,7 @@ export const Header = () => {
             to="/flashcards"
             id="nav-link-flashcards"
             className={({ isActive }) =>
-              `text-xs font-mono uppercase tracking-[2px] transition-colors cursor-pointer py-1 ${
+              `text-xs font-mono uppercase tracking-[1.5px] whitespace-nowrap transition-colors cursor-pointer py-1 ${
                 isActive ? 'text-[#60A5FA] font-bold border-b border-[#60A5FA]' : 'text-[#94A3B8] hover:text-white'
               }`
             }
@@ -112,12 +112,24 @@ export const Header = () => {
             to="/daily-practice"
             id="nav-link-daily-practice"
             className={({ isActive }) =>
-              `text-xs font-mono uppercase tracking-[2px] transition-colors cursor-pointer py-1 ${
+              `text-xs font-mono uppercase tracking-[1.5px] whitespace-nowrap transition-colors cursor-pointer py-1 ${
                 isActive ? 'text-[#60A5FA] font-bold border-b border-[#60A5FA]' : 'text-[#94A3B8] hover:text-white'
               }`
             }
           >
             Daily Practice
+          </NavLink>
+
+          <NavLink
+            to="/reference-search"
+            id="nav-link-reference-search"
+            className={({ isActive }) =>
+              `text-xs font-mono uppercase tracking-[1.5px] whitespace-nowrap transition-colors cursor-pointer py-1 ${
+                isActive ? 'text-[#60A5FA] font-bold border-b border-[#60A5FA]' : 'text-[#94A3B8] hover:text-white'
+              }`
+            }
+          >
+            Reference Search
           </NavLink>
 
           {/* Protected routes links visible when authenticated */}
@@ -191,7 +203,7 @@ export const Header = () => {
         </nav>
 
         {/* Mobile Hamburger Toggle */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
           <StreakBadge compact onClick={closeMobile} />
 
           {user ? (
@@ -226,7 +238,7 @@ export const Header = () => {
 
       {/* Mobile Dropdown Menu Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-[#090D16] border-b border-[#1E293B] px-6 py-4 space-y-3 font-mono animate-fadeIn">
+        <div className="lg:hidden bg-[#090D16] border-b border-[#1E293B] px-6 py-4 space-y-3 font-mono animate-fadeIn">
           <NavLink
             to="/"
             end
@@ -293,6 +305,17 @@ export const Header = () => {
             }
           >
             Daily Practice
+          </NavLink>
+          <NavLink
+            to="/reference-search"
+            onClick={closeMobile}
+            className={({ isActive }) =>
+              `block py-2 text-xs uppercase tracking-[2px] transition-colors ${
+                isActive ? 'text-[#60A5FA] font-bold' : 'text-[#94A3B8] hover:text-white'
+              }`
+            }
+          >
+            Reference Search
           </NavLink>
 
           {user && (

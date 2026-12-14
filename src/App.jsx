@@ -20,6 +20,7 @@ import { MyCases } from './components/MyCases';
 import { CaseForm } from './components/CaseForm';
 import { Flashcards } from './components/Flashcards';
 import { DailyPractice } from './components/DailyPractice';
+import { SearchPanel } from './components/SearchPanel';
 import { NotFoundPage } from './components/NotFoundPage';
 import { InfoModal } from './components/InfoModal';
 import { Toast } from './components/Toast';
@@ -125,6 +126,16 @@ export default function App() {
             <Route
               path="/daily-practice"
               element={<DailyPractice />}
+            />
+
+            <Route
+              path="/reference-search"
+              element={
+                <SearchPanel
+                  onSelectCase={handleSelectCase}
+                  onNavigate={handleNavigate}
+                />
+              }
             />
 
             <Route
