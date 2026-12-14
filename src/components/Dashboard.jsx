@@ -2,10 +2,12 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useStudyStore } from '../store/useStudyStore';
+import { useStreakStats } from '../hooks/useStreakStats';
 
 export const Dashboard = () => {
   const { user, logout } = useAuth();
   const { bookmarks, quizHistory } = useStudyStore();
+  const { currentStreak, longestStreak, todayCompleted } = useStreakStats();
   const navigate = useNavigate();
 
   const totalSavedCount = Array.from(new Set([...(user?.savedCases || []), ...bookmarks])).length;
@@ -83,11 +85,13 @@ export const Dashboard = () => {
 
           <div className="p-5 bg-[#0B1120] border border-[#1E293B]">
             <div className="text-[10px] font-mono uppercase text-[#64748B] mb-1">
-              Diagnostic Flashcards
+              Daily Practice Streak
             </div>
-            <div className="text-xl font-bold font-mono text-white">10 Calipers</div>
-            <Link to="/flashcards" className="text-[10px] font-mono text-[#60A5FA] hover:underline mt-1 inline-block">
-              Practice Recall →
+            <div className="text-xl font-bold font-mono text-white">
+              🔥 {currentStreak} {currentStreak === 1 ? 'Day' : 'Days'}
+            </div>
+            <Link to="/daily-practice" className="text-[10px] font-mono text-[#60A5FA] hover:underline mt-1 inline-block">
+              {todayCompleted ? `Secured • Best ${longestStreak}d` : 'Practice today →'}
             </Link>
           </div>
         </div>

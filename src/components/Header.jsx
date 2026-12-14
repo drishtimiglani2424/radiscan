@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { StreakBadge } from './StreakBadge';
 
 /**
  * Global Clinical Navigation Header
@@ -107,6 +108,18 @@ export const Header = () => {
             Flashcards
           </NavLink>
 
+          <NavLink
+            to="/daily-practice"
+            id="nav-link-daily-practice"
+            className={({ isActive }) =>
+              `text-xs font-mono uppercase tracking-[2px] transition-colors cursor-pointer py-1 ${
+                isActive ? 'text-[#60A5FA] font-bold border-b border-[#60A5FA]' : 'text-[#94A3B8] hover:text-white'
+              }`
+            }
+          >
+            Daily Practice
+          </NavLink>
+
           {/* Protected routes links visible when authenticated */}
           {user && (
             <>
@@ -135,6 +148,9 @@ export const Header = () => {
           )}
 
           <div className="h-4 w-px bg-[#1E293B]"></div>
+
+          {/* Snapchat-style 🔥 Daily Practice Streak Counter */}
+          <StreakBadge />
 
           {/* User Status / Authentication Actions */}
           {user ? (
@@ -176,6 +192,8 @@ export const Header = () => {
 
         {/* Mobile Hamburger Toggle */}
         <div className="flex items-center gap-2 md:hidden">
+          <StreakBadge compact onClick={closeMobile} />
+
           {user ? (
             <Link
               to="/dashboard"
@@ -264,6 +282,17 @@ export const Header = () => {
             }
           >
             Flashcards
+          </NavLink>
+          <NavLink
+            to="/daily-practice"
+            onClick={closeMobile}
+            className={({ isActive }) =>
+              `block py-2 text-xs uppercase tracking-[2px] transition-colors ${
+                isActive ? 'text-[#60A5FA] font-bold' : 'text-[#94A3B8] hover:text-white'
+              }`
+            }
+          >
+            Daily Practice
           </NavLink>
 
           {user && (
